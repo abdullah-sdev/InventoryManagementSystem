@@ -6,5 +6,10 @@ use Illuminate\Database\Eloquent\Model;
 
 class SalesOrder extends Model
 {
-    //
+    protected $fillable =
+    [
+        'customer_name',
+        'status',
+        'date',
+    ];
 }
