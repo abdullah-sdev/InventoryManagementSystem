@@ -18,15 +18,15 @@ Route::get('/dashboard', function () {
 
 Route::middleware('auth')
     ->middleware('role:admin')
-    ->group(function () {
+    ->group(function (): void {
 
         Route::prefix('admin')
             ->name('admin.')
             ->group(
-                function () {
+                function (): void {
 
                     Route::prefix('categories')->name('categories.')->group(
-                        function () {
+                        function (): void {
                             Route::get('/', [CategoryController::class, 'index'])->name('index');
                             Route::get('/create', [CategoryController::class, 'create'])->name('create');
                             Route::post('/', [CategoryController::class, 'store'])->name('store');
@@ -38,7 +38,7 @@ Route::middleware('auth')
                     );
 
                     Route::prefix('suppliers')->name('suppliers.')->group(
-                        function () {
+                        function (): void {
                             Route::get('/', [SupplierController::class, 'index'])->name('index');
                             Route::get('/create', [SupplierController::class, 'create'])->name('create');
                             Route::post('/', [SupplierController::class, 'store'])->name('store');
@@ -46,11 +46,11 @@ Route::middleware('auth')
                             Route::get('/{supplier:id}/edit', [SupplierController::class, 'edit'])->name('edit');
                             Route::put('/{supplier:id}', [SupplierController::class, 'update'])->name('update');
                             Route::delete('/{supplier:id}', [SupplierController::class, 'destroy'])->name('destroy');
-                    }
+                        }
                     );
 
                     Route::prefix('products')->name('products.')->group(
-                        function () {
+                        function (): void {
                             Route::get('/', [ProductController::class, 'index'])->name('index');
                             Route::get('/create', [ProductController::class, 'create'])->name('create');
                             Route::post('/', [ProductController::class, 'store'])->name('store');
@@ -62,7 +62,7 @@ Route::middleware('auth')
                     );
 
                     Route::prefix('stocks')->name('stocks.')->group(
-                        function () {
+                        function (): void {
                             Route::get('/', [StockController::class, 'index'])->name('index');
                             Route::get('/create', [StockController::class, 'create'])->name('create');
                             Route::post('/', [StockController::class, 'store'])->name('store');
@@ -74,7 +74,7 @@ Route::middleware('auth')
                     );
 
                     Route::prefix('purchaseorders')->name('purchaseorders.')->group(
-                        function () {
+                        function (): void {
                             Route::get('/', [PurchaseOrderController::class, 'index'])->name('index');
                             Route::get('/create', [PurchaseOrderController::class, 'create'])->name('create');
                             Route::post('/', [PurchaseOrderController::class, 'store'])->name('store');
@@ -91,10 +91,10 @@ Route::middleware('auth')
             );
     });
 
-Route::middleware('auth')->group(function () {
+Route::middleware('auth')->group(function (): void {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-require __DIR__ . '/auth.php';
+require __DIR__.'/auth.php';

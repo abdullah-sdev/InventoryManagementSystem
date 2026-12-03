@@ -7,12 +7,12 @@ use Illuminate\Database\Eloquent\Model;
 class PurchaseItem extends Model
 {
     protected $fillable =
-    [
-        'purchase_order_id',
-        'product_id',
-        'quantity',
-        'unit_price',
-    ];
+        [
+            'purchase_order_id',
+            'product_id',
+            'quantity',
+            'unit_price',
+        ];
 
     public function product()
     {
@@ -23,5 +23,4 @@ class PurchaseItem extends Model
     {
         return $this->belongsTo(PurchaseOrder::class);
     }
-
 }

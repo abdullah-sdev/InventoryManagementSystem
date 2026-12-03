@@ -14,6 +14,7 @@ class ProductController extends Controller
     public function index()
     {
         $products = Product::get();
+
         return view('products.index')->with('products', $products);
     }
 
@@ -22,6 +23,7 @@ class ProductController extends Controller
         $categories = Category::get();
         $suppliers = Supplier::get();
         $data = compact('categories', 'suppliers');
+
         return view('products.create')->with($data);
     }
 
@@ -58,6 +60,7 @@ class ProductController extends Controller
     public function edit(Product $product)
     {
         dd($product);
+
         return view('products.edit');
     }
 
@@ -70,6 +73,7 @@ class ProductController extends Controller
     {
         // dd('Comment this to delete');
         $product->delete();
+
         // return rediredt to index
         return redirect()->route('admin.products.index');
     }

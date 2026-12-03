@@ -7,11 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 class Stock extends Model
 {
     protected $fillable =
-    [
-        'product_id',
-        'quantity',
-        'minimum_quantity',
-    ];
+        [
+            'product_id',
+            'quantity',
+            'minimum_quantity',
+        ];
 
     public function product()
     {

@@ -10,6 +10,7 @@ class StockController extends Controller
     public function index()
     {
         $stocks = Stock::all();
+
         return view('stocks.index')->with('stocks', $stocks);
     }
 
@@ -47,5 +48,4 @@ class StockController extends Controller
         $stock->delete();
 
     }
-
 }

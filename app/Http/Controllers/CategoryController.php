@@ -11,8 +11,10 @@ class CategoryController extends Controller
     public function index()
     {
         $categories = Category::all();
+
         return view('categories.index', compact('categories'));
     }
+
     public function create()
     {
         return view('categories.create');
@@ -22,6 +24,7 @@ class CategoryController extends Controller
     {
         // dd($request);
         $category = Category::create($request->all());
+
         return redirect()->route('admin.categories.index');
     }
 
@@ -36,10 +39,11 @@ class CategoryController extends Controller
         dd($request->all(), $category);
     }
 
-    public function destroy(Category $category )
+    public function destroy(Category $category)
     {
         // dd('Comment this to delete');
         $category->delete();
+
         return redirect()->route('admin.categories.index');
     }
 }

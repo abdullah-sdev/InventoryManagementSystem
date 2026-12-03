@@ -13,7 +13,6 @@ class SalesOrderController extends Controller
     *   •	Decrease stock when sale is fulfilled
     */
 
-
     public function index()
     {
         return view('salesorders.index');

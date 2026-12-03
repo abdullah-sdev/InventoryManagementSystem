@@ -16,6 +16,7 @@ class PurchaseOrderController extends Controller
     {
         // $purchaseorders = PurchaseOrder::all();
         $orders = PurchaseOrder::with('supplier')->latest()->paginate(10);
+
         return view('purchaseorders.index')->with('orders', $orders);
     }
 
@@ -23,6 +24,7 @@ class PurchaseOrderController extends Controller
     {
         $suppliers = Supplier::all();
         $products = Product::all();
+
         // return view('purchase_orders.create', compact('suppliers', 'products'));
         return view('purchaseorders.create', compact('suppliers', 'products'));
     }
@@ -36,7 +38,7 @@ class PurchaseOrderController extends Controller
             'items' => 'required|array|min:1',
         ]);
 
-        DB::transaction(function () use ($request) {
+        DB::transaction(function () use ($request): void {
             $po = PurchaseOrder::create([
                 'supplier_id' => $request->supplier_id,
                 'status' => 'pending',
@@ -47,8 +49,10 @@ class PurchaseOrderController extends Controller
                 $po->items()->create($item);
             }
         });
+
         return redirect()->route('admin.purchaseorders.index')->with('success', 'Purchase order created.');
     }
+
     public function show()
     {
         return view('purchaseorders.show');
@@ -71,14 +75,13 @@ class PurchaseOrderController extends Controller
         $purchaseorder->delete();
     }
 
-
     public function markAsReceived(PurchaseOrder $purchaseOrder)
     {
         if ($purchaseOrder->status === 'received') {
             return back()->with('info', 'Already received.');
         }
 
-        DB::transaction(function () use ($purchaseOrder) {
+        DB::transaction(function () use ($purchaseOrder): void {
             $purchaseOrder->update(['status' => 'received']);
 
             foreach ($purchaseOrder->items as $item) {
@@ -89,7 +92,7 @@ class PurchaseOrderController extends Controller
                     'product_id' => $product->id,
                     'type' => 'in',
                     'quantity' => $item->quantity,
-                    'reason' => 'Purchase Order #' . $purchaseOrder->id,
+                    'reason' => 'Purchase Order #'.$purchaseOrder->id,
                 ]);
             }
         });

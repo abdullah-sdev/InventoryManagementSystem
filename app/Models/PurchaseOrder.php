@@ -7,11 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 class PurchaseOrder extends Model
 {
     protected $fillable =
-    [
-        'supplier_id',
-        'status',
-        'date',
-    ];
+        [
+            'supplier_id',
+            'status',
+            'date',
+        ];
 
     public function supplier()
     {
@@ -22,5 +22,4 @@ class PurchaseOrder extends Model
     {
         return $this->hasMany(PurchaseItem::class);
     }
-
 }

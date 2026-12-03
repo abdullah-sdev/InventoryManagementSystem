@@ -10,6 +10,7 @@ class SupplierController extends Controller
     public function index()
     {
         $suppliers = Supplier::get();
+
         return view('suppliers.index')->with('suppliers', $suppliers);
     }
 
@@ -22,6 +23,7 @@ class SupplierController extends Controller
     {
         // dd($request->all());
         Supplier::create($request->all());
+
         return redirect()->route('admin.suppliers.index');
     }
 
@@ -35,13 +37,16 @@ class SupplierController extends Controller
         return view('suppliers.edit');
     }
 
-    public function update(Request $request, Supplier $supplier) {
+    public function update(Request $request, Supplier $supplier)
+    {
         dd($request->all(), $supplier);
     }
 
-    public function destroy(Supplier $supplier) {
+    public function destroy(Supplier $supplier)
+    {
         // dd('Comment this to delete');
         $supplier->delete();
+
         return redirect()->route('admin.suppliers.index');
     }
 }
