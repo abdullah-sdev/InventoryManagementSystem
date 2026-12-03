@@ -9,7 +9,8 @@ class StockController extends Controller
 {
     public function index()
     {
-        return view('stocks.index');
+        $stocks = Stock::all();
+        return view('stocks.index')->with('stocks', $stocks);
     }
 
     public function create()

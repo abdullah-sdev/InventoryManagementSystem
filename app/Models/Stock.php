@@ -12,4 +12,9 @@ class Stock extends Model
         'quantity',
         'minimum_quantity',
     ];
+
+    public function product()
+    {
+        return $this->belongsTo(Product::class);
+    }
 }

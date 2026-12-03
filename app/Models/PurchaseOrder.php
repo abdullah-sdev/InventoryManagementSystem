@@ -12,4 +12,15 @@ class PurchaseOrder extends Model
         'status',
         'date',
     ];
+
+    public function supplier()
+    {
+        return $this->belongsTo(Supplier::class);
+    }
+
+    public function items()
+    {
+        return $this->hasMany(PurchaseItem::class);
+    }
+
 }
