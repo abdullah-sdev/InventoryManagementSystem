@@ -2,17 +2,16 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
+#[Fillable([
+    'product_id',
+    'quantity',
+    'minimum_quantity',
+])]
 class Stock extends Model
 {
-    protected $fillable =
-        [
-            'product_id',
-            'quantity',
-            'minimum_quantity',
-        ];
-
     public function product()
     {
         return $this->belongsTo(Product::class);

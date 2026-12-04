@@ -7,12 +7,17 @@ use Illuminate\Http\Request;
 
 class CategoryController extends Controller
 {
-    //
-    public function index()
+    public function index(Request $request)
     {
-        $categories = Category::all();
+        $search = $request->string('q')->trim()->value();
 
-        return view('categories.index', compact('categories'));
+        $categories = Category::withCount('products')
+            ->when($search, fn ($query) => $query->where('name', 'like', "%{$search}%"))
+            ->orderBy('name')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('categories.index', compact('categories', 'search'));
     }
 
     public function create()
@@ -22,28 +27,39 @@ class CategoryController extends Controller
 
     public function store(Request $request)
     {
-        // dd($request);
-        $category = Category::create($request->all());
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255', 'unique:categories,name'],
+        ]);
 
-        return redirect()->route('admin.categories.index');
+        Category::create($validated);
+
+        return to_route('admin.categories.index')->with('success', 'Category created.');
     }
 
     public function edit(Category $category)
     {
-
         return view('categories.edit')->with('category', $category);
     }
 
     public function update(Request $request, Category $category)
     {
-        dd($request->all(), $category);
+        $validated = $request->validate([
+            'name' => 'required|string|max:255|unique:categories,name,'.$category->id,
+        ]);
+
+        $category->update($validated);
+
+        return to_route('admin.categories.index')->with('success', 'Category updated.');
     }
 
     public function destroy(Category $category)
     {
-        // dd('Comment this to delete');
+        if ($category->products()->exists()) {
+            return back()->with('error', 'Cannot delete a category that still has products.');
+        }
+
         $category->delete();
 
-        return redirect()->route('admin.categories.index');
+        return to_route('admin.categories.index')->with('success', 'Category deleted.');
     }
 }

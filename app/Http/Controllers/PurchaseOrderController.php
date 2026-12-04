@@ -2,22 +2,30 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Contracts\Database\Query\Builder;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
+use App\Models\Stock;
 use App\Models\StockMovement;
 use App\Models\Supplier;
-use DB;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PurchaseOrderController extends Controller
 {
-    //
-    public function index()
+    public function index(Request $request)
     {
-        // $purchaseorders = PurchaseOrder::all();
-        $orders = PurchaseOrder::with('supplier')->latest()->paginate(10);
+        $search = $request->string('q')->trim()->value();
+        $status = $request->string('status')->trim()->value();
 
-        return view('purchaseorders.index')->with('orders', $orders);
+        $orders = PurchaseOrder::with('supplier')
+            ->when($search, fn ($query) => $query->whereHas('supplier', fn (Builder $query) => $query->where('name', 'like', "%{$search}%")))
+            ->when(in_array($status, ['pending', 'received'], true), fn ($query) => $query->where('status', $status))
+            ->latest()
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('purchaseorders.index', compact('orders', 'search', 'status'));
     }
 
     public function create()
@@ -25,78 +33,147 @@ class PurchaseOrderController extends Controller
         $suppliers = Supplier::all();
         $products = Product::all();
 
-        // return view('purchase_orders.create', compact('suppliers', 'products'));
         return view('purchaseorders.create', compact('suppliers', 'products'));
     }
 
     public function store(Request $request)
     {
-        // dd($request->all());
-        $request->validate([
-            'supplier_id' => 'required|exists:suppliers,id',
-            'date' => 'required|date',
-            'items' => 'required|array|min:1',
-        ]);
+        $validated = $this->validateOrder($request);
 
-        DB::transaction(function () use ($request): void {
+        DB::transaction(function () use ($validated): void {
             $po = PurchaseOrder::create([
-                'supplier_id' => $request->supplier_id,
+                'supplier_id' => $validated['supplier_id'],
                 'status' => 'pending',
-                'date' => $request->date,
+                'date' => $validated['date'],
+                'total' => $this->total($validated['items']),
             ]);
 
-            foreach ($request->items as $item) {
+            foreach ($validated['items'] as $item) {
                 $po->items()->create($item);
             }
         });
 
-        return redirect()->route('admin.purchaseorders.index')->with('success', 'Purchase order created.');
+        return to_route('admin.purchaseorders.index')->with('success', 'Purchase order created.');
     }
 
-    public function show()
+    public function show(PurchaseOrder $purchaseOrder)
     {
-        return view('purchaseorders.show');
+        $purchaseOrder->load('supplier', 'items.product');
+
+        return view('purchaseorders.show')->with('order', $purchaseOrder);
     }
 
-    public function edit(PurchaseOrder $purchaseorder)
+    public function edit(PurchaseOrder $purchaseOrder)
     {
-        return view('purchaseorders.edit');
+        if ($purchaseOrder->status === 'received') {
+            return to_route('admin.purchaseorders.index')
+                ->with('error', 'Received purchase orders cannot be edited.');
+        }
+
+        $purchaseOrder->load('items');
+        $suppliers = Supplier::all();
+        $products = Product::all();
+
+        return view('purchaseorders.edit', compact('purchaseOrder', 'suppliers', 'products'));
     }
 
-    public function update(Request $request, PurchaseOrder $purchaseorder)
+    public function update(Request $request, PurchaseOrder $purchaseOrder)
     {
-        dd($request->all());
+        if ($purchaseOrder->status === 'received') {
+            return to_route('admin.purchaseorders.index')
+                ->with('error', 'Received purchase orders cannot be edited.');
+        }
+
+        $validated = $this->validateOrder($request);
+
+        DB::transaction(function () use ($purchaseOrder, $validated): void {
+            $purchaseOrder->update([
+                'supplier_id' => $validated['supplier_id'],
+                'date' => $validated['date'],
+                'total' => $this->total($validated['items']),
+            ]);
+
+            $purchaseOrder->items()->delete();
+
+            foreach ($validated['items'] as $item) {
+                $purchaseOrder->items()->create($item);
+            }
+        });
+
+        return to_route('admin.purchaseorders.index')->with('success', 'Purchase order updated.');
     }
 
-    public function destroy(PurchaseOrder $purchaseorder)
+    public function destroy(PurchaseOrder $purchaseOrder)
     {
-        //
-        dd('Comment this to delete');
-        $purchaseorder->delete();
+        if ($purchaseOrder->status === 'received') {
+            return back()->with('error', 'Received purchase orders cannot be deleted.');
+        }
+
+        DB::transaction(function () use ($purchaseOrder): void {
+            $purchaseOrder->items()->delete();
+            $purchaseOrder->delete();
+        });
+
+        return to_route('admin.purchaseorders.index')->with('success', 'Purchase order deleted.');
     }
 
     public function markAsReceived(PurchaseOrder $purchaseOrder)
     {
-        if ($purchaseOrder->status === 'received') {
-            return back()->with('info', 'Already received.');
-        }
+        $received = DB::transaction(function () use ($purchaseOrder): bool {
+            $order = PurchaseOrder::whereKey($purchaseOrder->getKey())->lockForUpdate()->firstOrFail();
 
-        DB::transaction(function () use ($purchaseOrder): void {
-            $purchaseOrder->update(['status' => 'received']);
+            if ($order->status === 'received') {
+                return false;
+            }
 
-            foreach ($purchaseOrder->items as $item) {
-                $product = $item->product;
-                $product->increment('stock', $item->quantity);
+            $order->update(['status' => 'received']);
+
+            foreach ($order->items as $item) {
+                $stock = Stock::firstOrCreate(
+                    ['product_id' => $item->product_id],
+                    ['quantity' => 0, 'minimum_quantity' => 5]
+                );
+
+                $stock = Stock::whereKey($stock->getKey())->lockForUpdate()->firstOrFail();
+                $stock->increment('quantity', $item->quantity);
 
                 StockMovement::create([
-                    'product_id' => $product->id,
+                    'product_id' => $item->product_id,
+                    'user_id' => auth()->id(),
                     'type' => 'in',
                     'quantity' => $item->quantity,
-                    'reason' => 'Purchase Order #'.$purchaseOrder->id,
+                    'reason' => 'Purchase Order #'.$order->id,
                 ]);
             }
+
+            return true;
         });
 
-        return back()->with('success', 'Purchase order marked as received. Stock updated.');
+        return $received
+            ? back()->with('success', 'Purchase order marked as received. Stock updated.')
+            : back()->with('info', 'Already received.');
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $items
+     */
+    private function total(array $items): float
+    {
+        return collect($items)->sum(fn (array $item) => $item['quantity'] * $item['unit_price']);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validateOrder(Request $request): array
+    {
+        return $request->validate([
+            'supplier_id' => ['required', 'exists:suppliers,id'],
+            'date' => ['required', 'date'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.product_id' => ['required', 'exists:products,id'],
+            'items.*.quantity' => ['required', 'integer', 'min:1'],
+            'items.*.unit_price' => ['required', 'numeric', 'min:0'],
+        ]);
     }
 }

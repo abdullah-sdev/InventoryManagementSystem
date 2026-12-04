@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->string('SKU');
-            $table->float('price', 8, 2);
+            $table->float('price', 8);
             $table->foreignId('category_id')->constrained();
             $table->foreignId('supplier_id')->constrained();
             $table->timestamps();

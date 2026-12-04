@@ -1,23 +1,23 @@
 <?php
 
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PurchaseOrderController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SalesOrderController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\SupplierController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::get('/', fn() => view('welcome'));
 
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+Route::get('/dashboard', [DashboardController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard');
 
-Route::middleware('auth')
-    ->middleware('role:admin')
+Route::middleware(['auth', 'verified', 'role:admin'])
     ->group(function (): void {
 
         Route::prefix('admin')
@@ -66,10 +66,10 @@ Route::middleware('auth')
                             Route::get('/', [StockController::class, 'index'])->name('index');
                             Route::get('/create', [StockController::class, 'create'])->name('create');
                             Route::post('/', [StockController::class, 'store'])->name('store');
-                            Route::get('/{product}', [StockController::class, 'show'])->name('show');
-                            Route::get('/{product}/edit', [StockController::class, 'edit'])->name('edit');
-                            Route::put('/{product}', [StockController::class, 'update'])->name('update');
-                            Route::delete('/{product}', [StockController::class, 'destroy'])->name('destroy');
+                            Route::get('/{stock}', [StockController::class, 'show'])->name('show');
+                            Route::get('/{stock}/edit', [StockController::class, 'edit'])->name('edit');
+                            Route::put('/{stock}', [StockController::class, 'update'])->name('update');
+                            Route::delete('/{stock}', [StockController::class, 'destroy'])->name('destroy');
                         }
                     );
 
@@ -83,9 +83,25 @@ Route::middleware('auth')
                             Route::put('/{purchaseOrder}', [PurchaseOrderController::class, 'update'])->name('update');
                             Route::delete('/{purchaseOrder}', [PurchaseOrderController::class, 'destroy'])->name('destroy');
 
-                            Route::post('/{purchaseOrder}/receive', [PurchaseOrderController::class, 'markAsReceived'])->name('purchase-orders.receive');
+                            Route::post('/{purchaseOrder}/receive', [PurchaseOrderController::class, 'markAsReceived'])->name('receive');
                         }
                     );
+
+                    Route::prefix('salesorders')->name('salesorders.')->group(
+                        function (): void {
+                            Route::get('/', [SalesOrderController::class, 'index'])->name('index');
+                            Route::get('/create', [SalesOrderController::class, 'create'])->name('create');
+                            Route::post('/', [SalesOrderController::class, 'store'])->name('store');
+                            Route::get('/{salesOrder}', [SalesOrderController::class, 'show'])->name('show');
+                            Route::get('/{salesOrder}/edit', [SalesOrderController::class, 'edit'])->name('edit');
+                            Route::put('/{salesOrder}', [SalesOrderController::class, 'update'])->name('update');
+                            Route::delete('/{salesOrder}', [SalesOrderController::class, 'destroy'])->name('destroy');
+
+                            Route::post('/{salesOrder}/fulfill', [SalesOrderController::class, 'fulfill'])->name('fulfill');
+                        }
+                    );
+
+                    Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
 
                 }
             );

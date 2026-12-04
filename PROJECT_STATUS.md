@@ -1,168 +1,154 @@
 # Inventory Management System — Project Status
 
-Last updated: 2026-12-03
+Last updated: 2026-12-04
 Repo: `C:\laragon\www\InventoryManagementSystem`
 Branch: `main` (single branch, no remotes, no tags, no stashes)
+Working tree: **uncommitted** (no commit was made)
 
 ## Stack
 
-- Laravel 12.58.0 (PHP 8.5.5)
+- Laravel 13.45.0 (PHP 8.6.0)
 - Laravel Breeze (Blade + Tailwind) for auth
-- `spatie/laravel-permission` 6.25 for roles
+- `spatie/laravel-permission` for roles
 - SQLite for local development (`database/database.sqlite`)
-- Vite + Tailwind for frontend assets
+- Vite 7 + Tailwind for frontend assets
+- Pest 5 for tests
 
-## Git state
+## Verification (run 2026-12-04)
 
-- 11 commits, all dated 2025-09-08 → 2025-09-15.
-- All real feature work is **uncommitted**: 26 modified files + 1 untracked file.
-- The uncommitted diff is ~1,637 insertions / ~836 deletions; most of the deletion/insertion churn is `composer.lock`.
-- No remotes configured, so nothing has been pushed.
-- All 13 migrations have been run against the local SQLite database.
+| Check | Result |
+|---|---|
+| `php artisan test` | 74 passed / 246 assertions |
+| `php artisan route:list --path=admin` | 44 admin routes |
+| `php artisan migrate:status` | 17 migrations, all `Ran` |
+| `php artisan view:cache` | Blade cached successfully |
+| `vendor/bin/pint --test app database routes tests` | passed |
+| `php artisan db:seed` (run twice) | idempotent; demo data skipped on second run |
+| `php artisan migrate:fresh --seed` | 6 categories, 6 suppliers, 25 products, 10 POs, 12 SOs |
+| Seed consistency check | no negative stock, 4 low-stock items, totals match line items |
+| `npm run build` | succeeded |
 
----
+## Demo data
 
-## 1. Committed history (scaffolding only)
+`DatabaseSeeder` seeds roles, users, and `DemoDataSeeder`. Running `php artisan migrate:fresh --seed` wipes the database and loads a production-like dataset:
 
-| Commit | Message | Contents |
-|---|---|---|
-| `c9b4c6c` | Set up a fresh Laravel app | Laravel skeleton; branch renamed `master` → `main` |
-| `e674ad5` | Install Breeze | Breeze auth scaffolding: login/register, profile, dashboard |
-| `2762902` | Spatie Permissions and Category | Permission config + migration, `Category` model/migration, `RoleSeeder`, admin test user, generated `_ide_helper` files |
-| `575f496` | Migrations Done | 8 domain migrations + 8 models: suppliers, products, stocks, stock_movements, purchase_orders, purchase_items, sales_orders, sales_items |
-| `29c34e0` | Models Updated all | `$fillable` filled in on all models |
-| `d9b1fb2` | Product Controller Init | `ProductController` skeleton + 4 empty views |
-| `de71497` | CategoryController Init | `CategoryController` skeleton |
-| `18e1211` | SupplierController Init | `SupplierController` skeleton |
-| `e60d873` | StockController init | `StockController` skeleton + 2 empty views |
-| `bf150c3` | StockController init2 | More `StockController` methods + 2 empty views |
-| `f7861a9` | Others Controller init | `PurchaseOrderController`, `SalesOrderController`, `ReportController` + empty view folders |
+| Table | Rows |
+|---|---|
+| users | 3 |
+| categories | 6 |
+| suppliers | 6 |
+| products | 25 |
+| stocks | 25 (4 low-stock) |
+| stock_movements | 55 |
+| purchase_orders / items | 10 / 19 (7 received, 3 pending) |
+| sales_orders / items | 12 / 24 (8 delivered, 4 pending) |
 
-The committed state is therefore: database schema, auth, roles/permissions, and empty controller/view stubs. Almost no business logic is committed.
+Demo logins (all verified, password `password`):
 
----
+- `test@example.com` — admin
+- `manager@example.com` — admin
+- `staff@example.com` — user
 
-## 2. Uncommitted work (the actual features)
+`DemoDataSeeder` skips if products already exist, so `php artisan db:seed` can be re-run safely. Use `php artisan migrate:fresh --seed` to reset to the demo dataset.
 
-### Routing and access control — `routes/web.php`
+## What is done
 
-- New `auth` + `role:admin` middleware group under `/admin`.
-- Nested CRUD route groups with prefixes and route names:
-  - `admin.categories.*`
-  - `admin.suppliers.*`
-  - `admin.products.*`
-  - `admin.stocks.*`
-  - `admin.purchaseorders.*`
-- `POST /admin/purchaseorders/{purchaseOrder}/receive` → `PurchaseOrderController@markAsReceived`.
-- Verified: `php artisan route:list --path=admin` registers 35 admin routes.
+### Access control
 
-### Controllers
+- Breeze login/register, profile editing, and email verification (`User` implements `MustVerifyEmail`).
+- `/dashboard` and `/admin/*` require `auth` + `verified`; admin routes also require `role:admin`.
+- Guests are redirected to login before the role check (middleware order fixed).
+- `RoleSeeder` and `UserFactory` use `findOrCreate`; `DatabaseSeeder` is idempotent.
 
-- **`CategoryController`** — `index`, `create`, `store`, `edit`, `destroy` implemented.
-- **`SupplierController`** — `index`, `store`, `destroy` implemented.
-- **`ProductController`** — `index`, `create`, `store` (validation + auto-creates a `Stock` row with `quantity = 0`, `minimum_quantity = 5`), `show` (route-model binding), `destroy`.
-- **`StockController`** — `index` lists stock rows.
-- **`PurchaseOrderController`** — `index` (eager-loads supplier, paginates 10), `create` (suppliers + products), `store` (validation + `DB::transaction` creating the order and its items), `markAsReceived` (sets status `received`, attempts to update stock, writes a `StockMovement`).
+### Dashboard
 
-### Models — relationships
+- Inventory value, product count, low-stock count, pending purchase orders, pending sales orders.
+- Low-stock alerts, recent stock movements (with the acting user), recent purchase and sales orders.
 
-- `Product` → `category()`, `supplier()`
-- `Stock` → `product()`
-- `PurchaseOrder` → `supplier()`, `items()`
-- `PurchaseItem` → `product()`, `purchaseOrder()`
+### Master data
 
-### Views (+531 lines)
+- Categories: index (search, pagination, product counts), create, edit, update, delete. Delete blocked while products reference the category. Name validated and unique.
+- Suppliers: index (search, pagination, product counts), create, show (products + purchase orders), edit, update, delete. Delete blocked while products or purchase orders reference the supplier.
+- Products: index (search by name/SKU, pagination), create (creates the stock row with a configurable minimum), show (stock + movement history with user), edit, update, delete. Delete blocked while purchase/sales items reference the product; otherwise stock rows and movements are removed in a transaction. SKU validated and unique.
 
-- `layouts/app.blade.php` — page title.
-- `layouts/navigation.blade.php` — links: Categories, Supplier, Products, Stocks, Purchase Orders.
-- New/implemented:
-  - categories: `index` (**untracked file**), `create`, `edit`
-  - suppliers: `index`, `create`
-  - products: `index`, `create`, `show`
-  - purchase orders: `index`, `create` (dynamic JS line items)
-  - stocks: `index`
-- `.env.example` — `APP_NAME='Inventory Management System'`.
+### Stock
 
-### Tooling / environment (separate pass, file dates 2026-05-01)
+- Full CRUD on `stocks` with `{stock}` model binding.
+- Index search (name/SKU) plus a "low stock only" filter and pagination.
+- Low-stock highlighting on index, show, product show, dashboard, and reports.
+- Movement history with date, type, quantity, acting user, and reason.
+- Creating stock with quantity > 0 writes an `in` movement; editing quantity writes an `in`/`out` movement for the delta.
+- Deleting a stock row is blocked when it has quantity or movement history.
+- `stocks.product_id` has a database unique index.
 
-- `composer.lock` — `composer update` (constraints in `composer.json` unchanged); Spatie 6.21 → 6.25.
-- `config/database.php` — `PDO::MYSQL_ATTR_SSL_CA` → `Pdo\Mysql::ATTR_SSL_CA` (required by PHP 8.5).
-- `bootstrap/app.php` — Spatie middleware namespace `Middlewares` → `Middleware` (correct for v6).
+### Purchase orders
 
-### Seeded data
+- Index with supplier search, status filter, pagination, and stored total.
+- Create with dynamic line items, show, edit, update, delete while pending.
+- Receiving locks the order, updates `stocks.quantity`, writes an `in` movement with the acting user and reason, and marks the order `received`.
+- Receiving twice does not double stock.
+- Received orders cannot be edited or deleted.
+- Nested item validation: product exists, quantity ≥ 1, unit price ≥ 0.
 
-- `RoleSeeder` creates roles (`admin`).
-- `DatabaseSeeder` creates a factory user and a `test@example.com` user with the `admin` role.
+### Sales orders
 
----
+- Index with customer search, status filter, pagination, and stored total.
+- Create, show, edit, update, delete while pending.
+- Fulfilment locks the order and stock rows, checks aggregate quantity per product, decrements stock, writes `out` movements with the acting user and reason, and marks the order `delivered`.
+- Insufficient stock raises a validation error and rolls the transaction back.
+- Delivered orders cannot be edited, deleted, or fulfilled again.
+- Nested item validation: product exists, quantity ≥ 1, price ≥ 0.
 
-## 3. What works today
+### Reports
 
-- Login/registration and role-gated `/admin` area.
-- Categories: list, create, delete.
-- Suppliers: list, create, delete.
-- Products: list, create (with stock row initialised), view, delete.
-- Stocks: list (shows product name + quantity).
-- Purchase orders: create with multiple line items, list with supplier and status.
-- Product detail shows category, supplier, and price.
+- `/admin/reports`: inventory value, low-stock alerts, paginated inventory table, and purchase/sales order logs.
+- Optional `from`/`to` date range filters the order logs.
 
-## 4. What is still stubbed / missing
+### Cross-cutting
 
-- `update()` is still `dd()` in `CategoryController`, `SupplierController`, `ProductController`, `PurchaseOrderController`.
-- `ProductController@edit` runs `dd($product)`; `products/edit.blade.php` is empty.
-- `SupplierController@show` exists but `suppliers/show.blade.php` is empty.
-- Purchase order `show`, `edit`, `update`, `destroy` are stubs; corresponding views are empty.
-- Stock `create`, `store`, `show`, `edit`, `update`, `destroy` are stubs; corresponding views are empty.
-- Sales orders: controller is entirely stubbed (`dd()`), all views empty, no routes registered.
-- Reports: controller is a stub, all views empty, no routes registered.
-- No tests for the implemented flows.
-- The `category index` view is untracked, so a clean clone would not have it.
+- Global success/error/info flash messages and an error bag in the app layout.
+- Navigation (desktop + responsive) links to Sales Orders and Reports.
+- Deletion safety in controllers plus restrictive database foreign keys; order create/update/delete run in transactions.
+- Order totals are stored on `purchase_orders.total` and `sales_orders.total` (backfilled from line items).
+- Stock-changing actions use row locks (`lockForUpdate`) to avoid double-apply/oversell.
 
----
+## What is left
 
-## 5. Known defects (fix before calling the CRUD finished)
+1. **All work is uncommitted** on `main`. Commit when the team is ready.
+2. **No click-to-sort column headers.** Lists have fixed sensible ordering (name, newest, product) but users cannot re-sort.
+3. **No soft deletes.** Deleting a product removes its stock history; database foreign keys restrict deletes of referenced rows.
+4. **Public `/` is still the stock Laravel welcome page** (the app itself lives behind `/dashboard` and `/admin`).
+5. **Email verification uses the local `log` mail driver.** Verification links land in `storage/logs/laravel.log`; configure a real mailer for production.
+6. **Out of scope:** CSV/PDF export, barcode/SKU scanning, multi-warehouse stock, customer records, invoice printing, notifications.
 
-1. **PO receive is broken** — `app/Http/Controllers/PurchaseOrderController.php:86`
-   `$product->increment('stock', $item->quantity)` targets a `stock` column that does not exist on `products` (stock lives in `stocks.quantity`). Receiving a PO will throw an SQL error.
-2. **`StockMovement` reason is dropped** — `PurchaseOrderController.php:92` passes `reason`, but `stock_movements` has no `reason` column and the model does not list it as fillable, so it is silently discarded.
-3. **Receive UI is disabled / misnamed** — the button is commented out in `resources/views/purchaseorders/index.blade.php:28-31`, and the route is named `admin.purchaseorders.purchase-orders.receive` (`routes/web.php:86`) while the view references a non-existent `admin.purchaseorders.receive`.
-4. **Category edit will 405** — `resources/views/categories/edit.blade.php:14` uses `@method('patch')`, but the route is registered with `Route::put`.
-5. **Stock route-model mismatch** — stock routes bind `{product}` but controller methods type-hint `Stock $stock`; implicit binding will not resolve correctly (`routes/web.php:64`, `StockController`).
-6. **Unvalidated mass assignment** — `CategoryController@store` and `SupplierController@store` use `$request->all()` with no validation.
-7. **Delete can fail or orphan data** — products/suppliers/categories have FK references and no cascade or soft deletes; deleting a referenced product/supplier can fail, and stock rows can be orphaned.
-8. **PO item validation is shallow** — only `items` presence/min is validated; `product_id`, `quantity`, and `unit_price` inside each item are not validated.
-9. **All feature work is uncommitted**, including the untracked category index view.
+## Tests
 
----
+`php artisan test` — 74 tests / 246 assertions.
 
-## 6. Suggested next steps (in order)
+- `tests/Feature/Admin/AccessTest.php` — guest redirect, non-admin 403, admin 200.
+- `tests/Feature/Admin/CategorySupplierTest.php` — CRUD, validation, delete guards.
+- `tests/Feature/Admin/ProductStockTest.php` — product create/stock row, update, delete safety, stock CRUD and movements.
+- `tests/Feature/Admin/PurchaseOrderTest.php` — create, nested validation, receive, double-receive, show, update, delete, received-order guards.
+- `tests/Feature/Admin/SalesOrderTest.php` — create, fulfil, insufficient stock, show/update, delete, delivered-order guards.
+- `tests/Feature/Admin/ReportTest.php` — inventory value and low-stock alerts.
+- `tests/Feature/Admin/RemainingWorkTest.php` — dashboard stats, verification gate, search/filter/pagination, minimum stock, stored totals, stock delete guard, movement user, report date range, unique stock row.
+- `tests/Feature/Admin/SmokeTest.php` — renders all 24 admin screens.
+- `tests/Feature/DemoDataSeederTest.php` — demo dataset counts, low-stock count, totals, idempotency.
 
-1. Fix PO receiving end to end:
-   - update the `stocks.quantity` row instead of a non-existent `products.stock`;
-   - add/rename the `reason` column on `stock_movements` (or drop the field);
-   - re-enable the Receive button, align the route name, and add a confirmation.
-2. Finish edit/update flows: implement `update()` for Category, Supplier, Product, PurchaseOrder; build `products/edit`, `suppliers/show`, `purchaseorders/show`, `purchaseorders/edit`.
-3. Fix the Category edit form method (`put` vs `patch`) and the stock route/controller binding.
-4. Add Form Request validation (or inline validation) for Category/Supplier and nested PO items; prevent negative quantities/prices.
-5. Add deletion safety: cascade/restrict stock and purchase items, or soft deletes for products/suppliers/categories.
-6. Add low-stock indicators and stock movement history to the stock/product screens.
-7. Implement Sales Orders (decrease stock on fulfilment) and Reports (inventory, low stock, purchase/sales logs).
-8. Add feature tests for product creation (stock row), PO creation, and PO receiving.
-9. Commit the current feature work; consider committing the generated IDE helper files only if the team wants them tracked.
-
-## 7. Useful commands
+## Verification commands
 
 ```bash
+php artisan test
 php artisan route:list --path=admin
 php artisan migrate:status
-php artisan db:seed
+php artisan view:cache
+vendor/bin/pint --test app database routes tests
+npm run build
 php artisan serve
-npm run dev
 ```
 
-## 8. Verification notes
+## Notes
 
-- Findings were gathered statically from `git log`, `git diff`, migration files, models, controllers, routes, and Blade views.
-- `php artisan route:list --path=admin` was run successfully (35 routes).
-- `php artisan migrate:status` shows all 13 migrations as `Ran`.
-- The application was not manually exercised in a browser and the test suite was not run.
+- Deletion rules: categories with products, suppliers with products or POs, products used in any order, and received/delivered orders cannot be deleted.
+- Purchase/sales order totals are persisted and recalculated on create/update.
+- Stock movements record `user_id` (nullable for rows created before the audit column existed).

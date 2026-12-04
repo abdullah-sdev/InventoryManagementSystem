@@ -30,6 +30,12 @@
                     <x-nav-link :href="route('admin.purchaseorders.index')" :active="request()->routeIs('admin.purchaseorders.*')">
                         {{ __('Purchase Orders') }}
                     </x-nav-link>
+                    <x-nav-link :href="route('admin.salesorders.index')" :active="request()->routeIs('admin.salesorders.*')">
+                        {{ __('Sales Orders') }}
+                    </x-nav-link>
+                    <x-nav-link :href="route('admin.reports.index')" :active="request()->routeIs('admin.reports.*')">
+                        {{ __('Reports') }}
+                    </x-nav-link>
                 </div>
             </div>
 
@@ -84,6 +90,27 @@
         <div class="pt-2 pb-3 space-y-1">
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                 {{ __('Dashboard') }}
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('admin.categories.index')" :active="request()->routeIs('admin.categories.*')">
+                {{ __('Categories') }}
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('admin.suppliers.index')" :active="request()->routeIs('admin.suppliers.*')">
+                {{ __('Supplier') }}
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('admin.products.index')" :active="request()->routeIs('admin.products.*')">
+                {{ __('Products') }}
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('admin.stocks.index')" :active="request()->routeIs('admin.stocks.*')">
+                {{ __('Stocks') }}
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('admin.purchaseorders.index')" :active="request()->routeIs('admin.purchaseorders.*')">
+                {{ __('Purchase Orders') }}
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('admin.salesorders.index')" :active="request()->routeIs('admin.salesorders.*')">
+                {{ __('Sales Orders') }}
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('admin.reports.index')" :active="request()->routeIs('admin.reports.*')">
+                {{ __('Reports') }}
             </x-responsive-nav-link>
         </div>
 

@@ -1,6 +1,12 @@
 <?php
 
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\Stock;
+use App\Models\Supplier;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 /*
@@ -29,9 +35,7 @@ pest()->extend(TestCase::class)
 |
 */
 
-expect()->extend('toBeOne', function () {
-    return $this->toBe(1);
-});
+expect()->extend('toBeOne', fn() => $this->toBe(1));
 
 /*
 |--------------------------------------------------------------------------
@@ -44,7 +48,32 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+function adminUser(): User
 {
-    // ..
+    $user = User::factory()->create();
+    $user->syncRoles(Role::findOrCreate('admin', 'web'));
+
+    return $user;
+}
+
+function makeProduct(array $attributes = []): Product
+{
+    $category = Category::create(['name' => 'Category '.uniqid()]);
+    $supplier = Supplier::create(['name' => 'Supplier '.uniqid(), 'contact_info' => 'contact']);
+
+    $product = Product::create(array_merge([
+        'name' => 'Product',
+        'SKU' => 'SKU-'.uniqid(),
+        'price' => 10,
+        'category_id' => $category->id,
+        'supplier_id' => $supplier->id,
+    ], $attributes));
+
+    Stock::create([
+        'product_id' => $product->id,
+        'quantity' => 10,
+        'minimum_quantity' => 5,
+    ]);
+
+    return $product;
 }

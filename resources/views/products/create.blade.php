@@ -42,6 +42,12 @@
                     </div>
 
                     <div>
+                        <x-input-label for="minimum_quantity" :value="__('Minimum Stock Level')" />
+                        <x-text-input id="minimum_quantity" class="mt-1 block w-full" type="number" name="minimum_quantity" value="5" min="0" required />
+                        <x-input-error class="mt-2" :messages="$errors->get('minimum_quantity')" />
+                    </div>
+
+                    <div>
                         <x-input-label for="supplier_id" :value="__('Supplier')" />
                         <select id="supplier_id" name="supplier_id" class="mt-1 block w-full">
                             <option value="" disabled selected>Choose supplier</option>

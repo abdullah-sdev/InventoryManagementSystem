@@ -29,6 +29,32 @@
 
             <!-- Page Content -->
             <main>
+                @if (session('success'))
+                    <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 pt-4">
+                        <div class="p-4 bg-green-100 text-green-800 rounded">{{ session('success') }}</div>
+                    </div>
+                @endif
+                @if (session('error'))
+                    <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 pt-4">
+                        <div class="p-4 bg-red-100 text-red-800 rounded">{{ session('error') }}</div>
+                    </div>
+                @endif
+                @if (session('info'))
+                    <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 pt-4">
+                        <div class="p-4 bg-blue-100 text-blue-800 rounded">{{ session('info') }}</div>
+                    </div>
+                @endif
+                @if ($errors->any() && ! request()->routeIs('admin.purchaseorders.create', 'admin.purchaseorders.edit', 'admin.salesorders.create', 'admin.salesorders.edit'))
+                    <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 pt-4">
+                        <div class="p-4 bg-red-100 text-red-800 rounded">
+                            <ul class="list-disc ml-6">
+                                @foreach ($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    </div>
+                @endif
                 {{ $slot }}
             </main>
         </div>

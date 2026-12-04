@@ -16,7 +16,7 @@ return new class extends Migration
             $table->foreignId('purchase_order_id')->constrained();
             $table->foreignId('product_id')->constrained();
             $table->integer('quantity');
-            $table->float('unit_price', 8, 2);
+            $table->float('unit_price', 8);
             $table->timestamps();
         });
     }
