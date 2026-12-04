@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Contracts\Database\Query\Builder;
+use App\Jobs\NotifyLowStock;
 use App\Models\Product;
 use App\Models\Stock;
 use App\Models\StockMovement;
+use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -56,6 +57,8 @@ class StockController extends Controller
             ]);
         }
 
+        NotifyLowStock::dispatch();
+
         return to_route('admin.stocks.index')->with('success', 'Stock created.');
     }
 
@@ -94,6 +97,8 @@ class StockController extends Controller
                 ]);
             }
         });
+
+        NotifyLowStock::dispatch();
 
         return to_route('admin.stocks.index')->with('success', 'Stock updated.');
     }

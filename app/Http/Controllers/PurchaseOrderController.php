@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Contracts\Database\Query\Builder;
+use App\Jobs\NotifyLowStock;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\Stock;
 use App\Models\StockMovement;
 use App\Models\Supplier;
+use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -148,6 +149,10 @@ class PurchaseOrderController extends Controller
 
             return true;
         });
+
+        if ($received) {
+            NotifyLowStock::dispatch();
+        }
 
         return $received
             ? back()->with('success', 'Purchase order marked as received. Stock updated.')

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\NotifyLowStock;
 use App\Models\Product;
 use App\Models\SalesOrder;
 use App\Models\Stock;
@@ -167,6 +168,10 @@ class SalesOrderController extends Controller
 
             return 'delivered';
         });
+
+        if ($result === 'delivered') {
+            NotifyLowStock::dispatch();
+        }
 
         return $result === 'delivered'
             ? back()->with('success', 'Sales order delivered. Stock updated.')
