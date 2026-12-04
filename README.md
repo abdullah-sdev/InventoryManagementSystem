@@ -1,5 +1,8 @@
 # Inventory Management System
 
+[![Tests](https://github.com/abdullah-sdev/InventoryManagementSystem/actions/workflows/tests.yml/badge.svg)](https://github.com/abdullah-sdev/InventoryManagementSystem/actions/workflows/tests.yml)
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 A complete inventory management web application — products, suppliers, stock tracking, purchase and sales orders, and reporting. Built with **Laravel 13**, tested with **Pest**, styled with **Tailwind CSS**.
 
 ![Dashboard](docs/screenshots/dashboard.png)
